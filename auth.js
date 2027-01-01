@@ -1,6 +1,6 @@
 /* auth.js — حسابات المستخدمين والصلاحيات */
 (function (global) {
-  var SESSION_KEY = 'hr_session';
+  var SESSION_KEY = 'hr_session' + (DB.TENANT ? '_' + DB.TENANT : '');
   var ITER = 120000;
 
   function toHex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
@@ -59,6 +59,12 @@
       } catch (e) { return null; }
     },
     logout: function () { localStorage.removeItem(SESSION_KEY); location.replace('login.html' + (location.search || '')); },
+    startSession: function (user, days) {
+      var session = { userId: user.id, role: user.role, name: user.name, username: user.username,
+        exp: Date.now() + (days || 7) * 24 * 3600 * 1000 };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      return session;
+    },
     can: function (action) {
       var s = Auth.session();
       if (!s) return false;
