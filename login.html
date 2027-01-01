@@ -34,6 +34,17 @@
 
   function go() { location.replace('app.html' + (location.search || '')); }
 
+  var TRIAL = DB.TENANT === 'trial' || params.get('trial') === '1';
+
+  /* نسخة التجربة: بيانات جاهزة ودخول تلقائي من غير باسورد */
+  if (TRIAL) {
+    if (!DB.installed()) Seed.install();
+    var trialUser = DB.userByName('admin') || DB.users()[0];
+    if (trialUser) Auth.startSession(trialUser, 7);
+    go();
+    return;
+  }
+
   if (params.get('demo') === '1' && !DB.installed()) Seed.install();
   if (Auth.session()) { go(); return; }
 
@@ -55,7 +66,8 @@
       '<div class="field"><label>الباسورد</label><input id="p" type="password" autocomplete="current-password"></div>' +
       '<button class="btn btn-primary btn-block" id="goBtn">دخول</button>' +
       (s.demo ? '<div class="demo-box">نسخة تجريبية · دخول المالك <b>admin</b> / <b>demo1234</b><br>دخول المشرف <b>hr</b> / <b>demo1234</b></div>' : '') +
-      '<div style="text-align:center;margin-top:14px"><a href="index.html" style="font-size:12.5px;color:var(--muted)">عن النظام</a></div>';
+      '<div style="text-align:center;margin-top:14px"><a href="index.html" style="font-size:12.5px;color:var(--muted)">عن النظام</a>' +
+      ' · <a href="login.html?t=trial" style="font-size:12.5px;color:var(--brand);font-weight:700">جرّب من غير تسجيل</a></div>';
 
     var err = document.getElementById('err');
     function submit() {
@@ -85,7 +97,7 @@
     if (draft.step === 1) {
       box.innerHTML =
         '<div class="field"><label>اسم الشركة أو المحل</label><input id="cName" placeholder="شركة النور للتجارة" autofocus></div>' +
-        '<div class="field"><label>التليفون</label><input id="cPhone" placeholder="0100 000 0000" inputmode="tel"></div>' +
+        '<div class="field"><label>التليفون</label><input id="cPhone" placeholder="01000000000" inputmode="tel"></div>' +
         '<div class="grid2">' +
           '<div class="field"><label>بداية العمل</label><input type="time" id="cStart" value="09:00"></div>' +
           '<div class="field"><label>نهاية العمل</label><input type="time" id="cEnd" value="17:00"></div>' +

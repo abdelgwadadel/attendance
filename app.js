@@ -8,6 +8,8 @@
   var session = Auth.guard();
   if (!session) return;
 
+  var TRIAL = DB.TENANT === 'trial' || params.get('trial') === '1';
+
   var today = Calc.dateKey(new Date());
   var S = {
     view: params.get('v') || 'day',
@@ -86,18 +88,40 @@
         '<div class="modal-h"><h3>' + UI.esc(session.name) + '</h3><button class="x" data-close>×</button></div>' +
         '<div class="modal-b2">' +
           '<p style="margin:0 0 12px;color:var(--muted);font-size:13px">' + (Auth.ROLES[session.role] || {}).label + ' · ' + UI.esc(session.username) + '</p>' +
-          '<button class="btn btn-outline btn-block" id="pwBtn">تغيير الباسورد</button>' +
-          '<button class="btn btn-danger btn-block" id="outBtn" style="margin-top:8px">تسجيل خروج</button>' +
+          (TRIAL
+            ? '<button class="btn btn-outline btn-block" id="resetBtn2">ابدأ من جديد</button>'
+            : '<button class="btn btn-outline btn-block" id="pwBtn">تغيير الباسورد</button>' +
+              '<button class="btn btn-danger btn-block" id="outBtn" style="margin-top:8px">تسجيل خروج</button>') +
         '</div>', {
           onOpen: function (el) {
-            el.querySelector('#outBtn').onclick = function () { Auth.logout(); };
-            el.querySelector('#pwBtn').onclick = function () { passwordModal(); };
+            var ob = el.querySelector('#outBtn'); if (ob) ob.onclick = function () { Auth.logout(); };
+            var pb = el.querySelector('#pwBtn'); if (pb) pb.onclick = function () { passwordModal(); };
+            var rb = el.querySelector('#resetBtn2'); if (rb) rb.onclick = function () { resetTrial(); };
           }
         });
     };
   }
 
+  function paintTrialBar() {
+    if (!TRIAL || document.getElementById('trialBar')) return;
+    var bar = document.createElement('div');
+    bar.className = 'trial-bar';
+    bar.id = 'trialBar';
+    bar.innerHTML = '<span>نسخة تجريبية — جرّب كل حاجة براحتك، البيانات مش بتتحفظ عندنا</span>' +
+      '<button class="btn btn-xs" id="trialReset">ابدأ من جديد</button>';
+    document.body.insertBefore(bar, document.body.firstChild);
+    bar.querySelector('#trialReset').onclick = resetTrial;
+  }
+
+  function resetTrial() {
+    if (!confirm('هترجع البيانات التجريبية زي ما كانت من الأول. متأكد؟')) return;
+    DB.reset(true);
+    Seed.install();
+    location.reload();
+  }
+
   function go() {
+    paintTrialBar();
     var q = '?m=' + S.month + '&v=' + S.view;
     try { history.replaceState(null, '', location.pathname + q); } catch (e) { }
     paintChrome();

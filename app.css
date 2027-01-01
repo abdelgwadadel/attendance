@@ -1,14 +1,14 @@
 /* app.css — تصميم نظام الحضور والانصراف والمرتبات */
 @font-face{font-family:Tajawal;font-style:normal;font-weight:400;font-display:swap;
-  src:url(../fonts/tajawal-400-ar.woff2) format('woff2');
+  src:url(tajawal-400-ar.woff2) format('woff2');
   unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFF}
 @font-face{font-family:Tajawal;font-style:normal;font-weight:400;font-display:swap;
-  src:url(../fonts/tajawal-400-lat.woff2) format('woff2');
+  src:url(tajawal-400-lat.woff2) format('woff2');
   unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2191,U+2193}
 @font-face{font-family:Tajawal;font-style:normal;font-weight:500;font-display:swap;
-  src:url(../fonts/tajawal-500-ar.woff2) format('woff2')}
+  src:url(tajawal-500-ar.woff2) format('woff2')}
 @font-face{font-family:Tajawal;font-style:normal;font-weight:700;font-display:swap;
-  src:url(../fonts/tajawal-700-ar.woff2) format('woff2')}
+  src:url(tajawal-700-ar.woff2) format('woff2')}
 
 :root{
   --bg:#FAF7F2; --card:#fff; --ink:#1D1A16; --ink2:#4A443D; --muted:#8B837A;
@@ -58,6 +58,11 @@ img{display:block;max-width:100%}
 .badge-info{background:var(--info-soft);color:var(--info)}
 .badge-muted{background:#F2EEE8;color:var(--muted)}
 .badge-accent{background:var(--accent-soft);color:var(--accent)}
+
+/* ============ شريط النسخة التجريبية ============ */
+.trial-bar{background:var(--warn-soft);color:#8A5A13;border-bottom:1px solid #F0DFC0;display:flex;align-items:center;
+  gap:10px;justify-content:center;padding:7px 12px;font-size:12.5px;font-weight:700;flex-wrap:wrap;text-align:center}
+.trial-bar .btn{background:#fff;border:1px solid #E7CFA4;color:#8A5A13}
 
 /* ============ الهيكل ============ */
 .topbar{position:sticky;top:0;z-index:40;background:rgba(250,247,242,.94);backdrop-filter:saturate(1.4) blur(12px);
@@ -272,6 +277,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;font-size:12.5px;color:va
 /* ============ موبايل ============ */
 @media(max-width:900px){
   .layout{grid-template-columns:1fr;padding:12px;gap:12px}
+  .trial-bar{font-size:11.5px;padding:6px 10px;gap:6px}
   .topbar-actions{gap:6px}
   .who{padding:0;border:0;background:transparent}
   .who>div:last-child{display:none}
