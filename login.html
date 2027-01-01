@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دخول — نظام الحضور والمرتبات</title>
+<meta name="theme-color" content="#1F5E52">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231F5E52'/%3E%3Ctext x='32' y='45' font-size='34' font-family='sans-serif' fill='white' text-anchor='middle'%3E%D8%AD%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth">
+    <div class="mark" id="mark">ح</div>
+    <h1 id="title">دخول النظام</h1>
+    <div class="sub" id="sub">الحضور والانصراف والمرتبات</div>
+    <div id="body"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="calc.js"></script>
+<script src="ui.js"></script>
+<script src="store.js"></script>
+<script src="auth.js"></script>
+<script src="seed.js"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var body = document.getElementById('body');
+  var title = document.getElementById('title');
+  var sub = document.getElementById('sub');
+  var mark = document.getElementById('mark');
+
+  function go() { location.replace('app.html' + (location.search || '')); }
+
+  if (params.get('demo') === '1' && !DB.installed()) Seed.install();
+  if (Auth.session()) { go(); return; }
+
+  function paintBrand() {
+    var s = DB.settings();
+    if (s.logo) mark.innerHTML = '<img src="' + s.logo + '" alt="">';
+    else mark.textContent = String(s.name || 'ح').replace(/^ال/, '').charAt(0) || 'ح';
+  }
+
+  /* ---------------- الدخول ---------------- */
+  function renderLogin() {
+    var s = DB.settings();
+    paintBrand();
+    title.textContent = s.name || 'دخول النظام';
+    sub.textContent = 'تسجيل الدخول للوحة التحكم';
+    body.innerHTML =
+      '<div class="err" id="err"></div>' +
+      '<div class="field"><label>اسم الدخول</label><input id="u" autocomplete="username" autocapitalize="none" autofocus></div>' +
+      '<div class="field"><label>الباسورد</label><input id="p" type="password" autocomplete="current-password"></div>' +
+      '<button class="btn btn-primary btn-block" id="goBtn">دخول</button>' +
+      (s.demo ? '<div class="demo-box">نسخة تجريبية · دخول المالك <b>admin</b> / <b>demo1234</b><br>دخول المشرف <b>hr</b> / <b>demo1234</b></div>' : '') +
+      '<div style="text-align:center;margin-top:14px"><a href="index.html" style="font-size:12.5px;color:var(--muted)">عن النظام</a></div>';
+
+    var err = document.getElementById('err');
+    function submit() {
+      var u = document.getElementById('u').value.trim();
+      var p = document.getElementById('p').value;
+      if (!u || !p) { err.textContent = 'اكتب الاسم والباسورد'; err.classList.add('show'); return; }
+      Auth.login(u, p).then(function (r) {
+        if (!r.ok) { err.textContent = r.error; err.classList.add('show'); return; }
+        go();
+      });
+    }
+    document.getElementById('goBtn').onclick = submit;
+    body.querySelectorAll('input').forEach(function (i) {
+      i.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+    });
+  }
+
+  /* ---------------- الإعداد أول مرة ---------------- */
+  var draft = { step: 1 };
+
+  function renderSetup() {
+    title.textContent = 'إعداد النظام';
+    sub.textContent = 'خطوتين وتبدأ';
+    body.innerHTML = '<div class="steps"><i class="' + (draft.step >= 1 ? 'on' : '') + '"></i><i class="' + (draft.step >= 2 ? 'on' : '') + '"></i></div><div id="stepBody"></div>';
+    var box = document.getElementById('stepBody');
+
+    if (draft.step === 1) {
+      box.innerHTML =
+        '<div class="field"><label>اسم الشركة أو المحل</label><input id="cName" placeholder="شركة النور للتجارة" autofocus></div>' +
+        '<div class="field"><label>التليفون</label><input id="cPhone" placeholder="0100 000 0000" inputmode="tel"></div>' +
+        '<div class="grid2">' +
+          '<div class="field"><label>بداية العمل</label><input type="time" id="cStart" value="09:00"></div>' +
+          '<div class="field"><label>نهاية العمل</label><input type="time" id="cEnd" value="17:00"></div>' +
+        '</div>' +
+        '<div class="field"><label>أيام الراحة</label><select id="cWeek"><option value="5" selected>الجمعة</option><option value="6,5">الجمعة والسبت</option><option value="0">الأحد</option></select></div>' +
+        '<button class="btn btn-primary btn-block" id="next">التالي</button>';
+      document.getElementById('next').onclick = function () {
+        var name = document.getElementById('cName').value.trim();
+        if (!name) { UI.toast('اكتب اسم الشركة'); return; }
+        draft.name = name;
+        draft.phone = document.getElementById('cPhone').value.trim();
+        draft.start = document.getElementById('cStart').value;
+        draft.end = document.getElementById('cEnd').value;
+        draft.weekend = document.getElementById('cWeek').value.split(',').map(Number);
+        draft.step = 2;
+        renderSetup();
+      };
+    } else {
+      box.innerHTML =
+        '<div class="field"><label>اسمك</label><input id="oName" placeholder="اسم المالك" autofocus></div>' +
+        '<div class="field"><label>اسم الدخول</label><input id="oUser" value="admin" autocapitalize="none"></div>' +
+        '<div class="field"><label>الباسورد</label><input id="oPass" type="password" autocomplete="new-password" placeholder="٦ حروف على الأقل"></div>' +
+        '<button class="btn btn-primary btn-block" id="finish">ابدأ</button>' +
+        '<button class="btn btn-ghost btn-block" id="back" style="margin-top:6px">رجوع</button>';
+      document.getElementById('back').onclick = function () { draft.step = 1; renderSetup(); };
+      document.getElementById('finish').onclick = function () {
+        var name = document.getElementById('oName').value.trim();
+        var user = document.getElementById('oUser').value.trim().toLowerCase();
+        var pass = document.getElementById('oPass').value;
+        if (!name || !user) { UI.toast('اكمل الاسم واسم الدخول'); return; }
+        if (pass.length < 6) { UI.toast('الباسورد ٦ حروف على الأقل'); return; }
+        DB.saveSettings({
+          name: draft.name, phone: draft.phone, workStart: draft.start, workEnd: draft.end,
+          weekend: draft.weekend, demo: false
+        });
+        Auth.createUser({ name: name, username: user, password: pass, role: 'owner' }).then(function () {
+          UI.toast('تم الإعداد');
+          go();
+        });
+      };
+    }
+  }
+
+  paintBrand();
+  if (DB.installed()) renderLogin(); else renderSetup();
+})();
+</script>
+</body>
+</html>
